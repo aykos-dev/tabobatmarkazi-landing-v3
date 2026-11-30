@@ -11,17 +11,18 @@ import { RangeStrip } from "@/components/RangeStrip";
 import { SectionBand } from "@/components/SectionBand";
 import { CallButton } from "@/components/CallButton";
 import { SiteShell } from "@/components/SiteShell";
+import { ShowMore } from "@/components/ShowMore";
 import { contact } from "@/data/contact";
-import { getCourses } from "@/data/courses";
+import { getCourses, hoursSpan, priceRange } from "@/data/courses";
 import { directionContent } from "@/data/directions";
 import { getDocuments } from "@/data/documents";
 import { latestNews, newsLink, sourceHost, type NewsArticle } from "@/data/news";
 import { getProducts } from "@/data/products";
 import { directions, sectionHref, sections, shortTitle } from "@/data/sections";
-import { getServices } from "@/data/services";
+import { getServices, SERVICES_SHOWN } from "@/data/services";
 import { getTabibs } from "@/data/tabibs";
 import { dictionary as d } from "@/i18n/dictionary";
-import { cheapest, formatDate, leadingNumber } from "@/lib/format";
+import { cheapest, formatDate } from "@/lib/format";
 import { isLocale, localize, type Locale } from "@/lib/i18n";
 import { telHref } from "@/lib/links";
 
@@ -46,18 +47,11 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   ]);
 
   const lowestService = cheapest(services, (service) => service.priceAmount);
-  const weeks = courses.map((course) => leadingNumber(course.duration.uz)).filter(Number.isFinite);
-  const weekUnit = pick({ uz: "hafta", ru: "нед.", en: "weeks" });
-  const courseSpan = !weeks.length
-    ? ""
-    : Math.min(...weeks) === Math.max(...weeks)
-      ? `${weeks[0]} ${weekUnit}`
-      : `${Math.min(...weeks)}–${Math.max(...weeks)} ${weekUnit}`;
 
   // The range strip: the six directions, each with one fact.
   const facts: Record<string, string> = {
     standardization: pick(d.direction.facts.documents)(directionContent.standardization.documents?.length ?? 0),
-    research: courseSpan ? pick(d.direction.facts.courses)(courses.length, courseSpan) : String(courses.length),
+    research: courses.length ? pick(d.direction.facts.courses)(courses.length, pick(hoursSpan)) : "0",
     integration: lowestService
       ? pick(d.rangeFacts.services)(services.length, pick(lowestService.price))
       : String(services.length),
@@ -224,28 +218,33 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
                   {courses.map((course, index) => (
                     <tr
                       key={course.id}
-                      className="grid grid-cols-[2.75rem_1fr_auto] gap-x-3 border-b-2 border-ink py-4 align-top md:table-row md:py-0"
+                      className="grid grid-cols-[2.75rem_1fr] gap-x-3 border-b-2 border-ink py-4 align-top md:table-row md:py-0"
                     >
                       <td className="tabular row-span-3 pt-1 text-xs font-bold text-cobalt md:py-5 md:pt-6 md:align-top">
                         {s.education.number}.{index + 1}
                       </td>
-                      <td className="col-span-2 md:py-5 md:pr-4 md:align-top">
+                      <td className="md:py-5 md:pr-4 md:align-top">
                         <Link
                           href={`/${lang}/${s.education.slug}/${course.id}`}
                           className="text-lg leading-tight font-bold tracking-[-0.01em] no-underline hover:underline md:text-xl"
                         >
                           {pick(course.title)}
                         </Link>
+                        {course.directions.length > 0 && (
+                          <p className="mt-1 text-sm font-medium text-cobalt">
+                            {course.directions.map((direction) => pick(direction)).join(" · ")}
+                          </p>
+                        )}
                         <p className="mt-1 text-sm leading-snug text-ink-2">
                           <span className="font-medium text-on-paper">{pick(d.table.requirements)}:</span>{" "}
                           {pick(course.requirements)}
                         </p>
                       </td>
-                      <td className="tabular mt-2 text-sm font-medium md:mt-0 md:py-5 md:pr-4 md:align-top md:text-base">
-                        {pick(course.duration)}
+                      <td className="tabular col-start-2 mt-3 text-sm font-medium text-ink-2 md:mt-0 md:py-5 md:pr-4 md:align-top md:text-base md:whitespace-nowrap md:text-on-paper">
+                        {pick(hoursSpan)}
                       </td>
-                      <td className="tabular mt-2 text-right font-bold md:mt-0 md:py-5 md:align-top md:text-lg">
-                        {pick(course.price)}
+                      <td className="tabular col-start-2 font-bold md:py-5 md:text-right md:align-top md:text-lg">
+                        {pick(priceRange(course))}
                       </td>
                     </tr>
                   ))}
@@ -296,8 +295,12 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
             </figure>
 
             <div className="md:col-span-7">
-              <ol className="border-t-2 border-ink">
-                {services.map((service, index) => (
+              <ShowMore
+                className="border-t-2 border-ink"
+                moreLabel={pick(d.moreServices)(services.length - SERVICES_SHOWN)}
+                lessLabel={pick(d.showLess)}
+                initial={SERVICES_SHOWN}
+                items={services.map((service, index) => (
                   <li
                     key={service.id}
                     className="group relative grid grid-cols-[2.75rem_1fr] gap-x-3 gap-y-2 border-b-2 border-ink py-4 md:grid-cols-[3.5rem_1fr_auto] md:gap-x-6 md:py-6"
@@ -323,7 +326,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
                     </p>
                   </li>
                 ))}
-              </ol>
+              />
               <div className="mt-6 flex flex-wrap gap-2">
                 <a
                   href={telHref(contact.phones[0])}

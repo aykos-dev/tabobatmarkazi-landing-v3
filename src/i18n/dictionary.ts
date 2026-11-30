@@ -99,6 +99,16 @@ export const dictionary = {
     en: "Treatments and their prices. Book a visit by phone.",
   },
   allServices: { uz: "Barcha xizmatlar", ru: "Все услуги", en: "All services" },
+  moreServices: {
+    uz: (n: number) => `Yana ${n} ta xizmat`,
+    ru: (n: number) => {
+      const teen = n % 100 >= 11 && n % 100 <= 14;
+      const word = !teen && n % 10 === 1 ? "услуга" : !teen && n % 10 >= 2 && n % 10 <= 4 ? "услуги" : "услуг";
+      return `Ещё ${n} ${word}`;
+    },
+    en: (n: number) => `${n} more service${n === 1 ? "" : "s"}`,
+  },
+  showLess: { uz: "Kamroq ko'rsatish", ru: "Свернуть", en: "Show less" },
   details: { uz: "Batafsil", ru: "Подробнее", en: "Details" },
   otherServices: { uz: "Boshqa xizmatlar", ru: "Другие услуги", en: "Other services" },
   leaflet: {
@@ -222,10 +232,18 @@ export const dictionary = {
     duration: { uz: "Muddat", ru: "Срок", en: "Duration" },
     requirements: { uz: "Talab", ru: "Требования", en: "Requirements" },
     price: { uz: "Narx", ru: "Цена", en: "Price" },
+    plans: { uz: "Tarif va narx", ru: "Тариф и цена", en: "Plan and price" },
+  },
+  /** A course's cheapest to dearest plan. */
+  priceRange: {
+    uz: (from: string, to: string) => `${from}dan – ${to}gacha`,
+    ru: (from: string, to: string) => `от ${from} до ${to}`,
+    en: (from: string, to: string) => `${from} – ${to}`,
   },
   allCourses: { uz: "Barcha kurslar", ru: "Все курсы", en: "All courses" },
   otherCourses: { uz: "Boshqa kurslar", ru: "Другие курсы", en: "Other courses" },
   apply: { uz: "Yozilish", ru: "Записаться", en: "Apply" },
+  courseDirections: { uz: "Yo'nalishlar", ru: "Направления", en: "Directions" },
   courseSpec: {
     start: { uz: "Boshlanishi", ru: "Начало", en: "Starts" },
     schedule: { uz: "Jadval", ru: "Расписание", en: "Schedule" },
@@ -245,6 +263,9 @@ export const dictionary = {
     },
     course: { uz: "Kurs", ru: "Курс", en: "Course" },
     chooseCourse: { uz: "Kursni tanlang", ru: "Выберите курс", en: "Choose a course" },
+    plan: { uz: "Tarif (o'quv soatlari)", ru: "Тариф (учебные часы)", en: "Plan (study hours)" },
+    direction: { uz: "Yo'nalish", ru: "Направление", en: "Direction" },
+    chooseDirection: { uz: "Yo'nalishni tanlang", ru: "Выберите направление", en: "Choose a direction" },
     name: { uz: "Ism", ru: "Имя", en: "Name" },
     phone: { uz: "Telefon", ru: "Телефон", en: "Phone" },
     note: { uz: "Izoh (ixtiyoriy)", ru: "Комментарий (необязательно)", en: "Note (optional)" },
@@ -262,6 +283,8 @@ export const dictionary = {
         en: "Enter the full number, for example +998 90 123 45 67.",
       },
       course: { uz: "Kursni tanlang.", ru: "Выберите курс.", en: "Choose a course." },
+      plan: { uz: "Tarifni tanlang.", ru: "Выберите тариф.", en: "Choose a plan." },
+      direction: { uz: "Yo'nalishni tanlang.", ru: "Выберите направление.", en: "Choose a direction." },
     },
     successTitle: { uz: "Ariza yuborildi", ru: "Заявка отправлена", en: "Application sent" },
     successText: {

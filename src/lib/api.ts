@@ -5,7 +5,7 @@ import type { Localized } from "@/lib/i18n";
  * Responses are cached (ISR) and tagged by content type; the backend calls
  * /api/revalidate after each admin edit, so changes show up within seconds.
  */
-const API_URL = (process.env.CONTENT_API_URL ?? "http://localhost:3000/api").replace(/\/+$/, "");
+export const API_URL = (process.env.CONTENT_API_URL ?? "http://localhost:3000/api").replace(/\/+$/, "");
 
 /** Fallback refresh if an on-demand revalidation is ever missed. */
 const REVALIDATE_SECONDS = 3600;

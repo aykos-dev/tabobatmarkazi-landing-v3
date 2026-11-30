@@ -31,12 +31,14 @@ export default async function ContactsPage({ params }: { params: Promise<{ lang:
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const pick = <T,>(value: Record<Locale, T>) => localize(value, lang);
-  const query = encodeURIComponent(contact.directionsQuery);
-
-  const directions = [
-    ["Google Maps", `https://www.google.com/maps/dir/?api=1&destination=${query}`],
-    ["Yandex Maps", `https://yandex.uz/maps/?text=${query}`],
-  ];
+  // Route from the visitor's location to each building.
+  const directions = contact.locations.map(({ name, lat, lng }) => ({
+    name: pick(name),
+    links: [
+      ["Google Maps", `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`],
+      ["Yandex Maps", `https://yandex.uz/maps/?rtext=~${lat},${lng}&rtt=auto`],
+    ],
+  }));
   const socials = [
     ["Telegram", contact.telegram],
     ["Instagram", contact.instagram],
@@ -63,21 +65,28 @@ export default async function ContactsPage({ params }: { params: Promise<{ lang:
                 <dd className="col-start-2 mt-1 text-2xl leading-tight font-bold tracking-[-0.02em] md:text-3xl">
                   {pick(contact.address)}
                 </dd>
-                <dd className="col-start-2 mt-4 flex flex-wrap gap-2">
-                  {directions.map(([label, url]) => (
-                    <a
-                      key={label}
-                      href={url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex h-12 items-center gap-2 border-2 border-ink px-4 text-sm font-bold no-underline transition-colors duration-200 hover:bg-ink hover:text-paper"
-                    >
-                      <MapPin aria-hidden className="size-4" strokeWidth={2.5} />
-                      {label}
-                      <span className="sr-only">: {pick(d.directions)}</span>
-                    </a>
-                  ))}
-                </dd>
+                {directions.map(({ name, links }) => (
+                  <dd key={name} className="col-start-2 mt-4">
+                    <p className="text-sm font-bold">{name}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                      {links.map(([label, url]) => (
+                        <a
+                          key={label}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-12 items-center justify-center gap-2 border-2 border-ink px-3 text-sm font-bold whitespace-nowrap no-underline transition-colors duration-200 hover:bg-ink hover:text-paper sm:px-4"
+                        >
+                          <MapPin aria-hidden className="size-4" strokeWidth={2.5} />
+                          {label}
+                          <span className="sr-only">
+                            : {name}, {pick(d.directions)}
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </dd>
+                ))}
             </div>
 
             <div className={row} data-n={`${section.number}.2`}>

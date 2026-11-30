@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Golos_Text } from "next/font/google";
 import { notFound } from "next/navigation";
 
+import { Analytics } from "@/components/Analytics";
 import { Sweep } from "@/components/Sweep";
 import { isLocale, locales } from "@/lib/i18n";
 import "../globals.css";
@@ -65,6 +66,7 @@ export default async function LangLayout({
       <body>
         {children}
         <Sweep />
+        <Analytics />
       </body>
     </html>
   );

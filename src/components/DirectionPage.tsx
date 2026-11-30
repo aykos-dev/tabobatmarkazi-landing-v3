@@ -8,11 +8,12 @@ import type { ReactNode } from "react";
 import { CallButton } from "@/components/CallButton";
 import { SectionBand } from "@/components/SectionBand";
 import { SiteShell } from "@/components/SiteShell";
-import { getCourses, type Course } from "@/data/courses";
+import { ShowMore } from "@/components/ShowMore";
+import { getCourses, hoursSpan, priceRange, type Course } from "@/data/courses";
 import { directionContent } from "@/data/directions";
 import { getProducts, type Product } from "@/data/products";
 import { getSection, sectionHref, subSections, type DirectionId, type Section } from "@/data/sections";
-import { getServices, type Service } from "@/data/services";
+import { getServices, SERVICES_SHOWN, type Service } from "@/data/services";
 import { getTabibs, type Tabib } from "@/data/tabibs";
 import { dictionary as d } from "@/i18n/dictionary";
 import { isLocale, localize, type Locale } from "@/lib/i18n";
@@ -152,8 +153,12 @@ function SubSectionBlock({ sub, lang, pick, data }: { sub: Section; lang: Locale
   let body: ReactNode = null;
   if (sub.id === "services") {
     body = (
-      <ol className="border-t-2 border-ink">
-        {services.map((service) => (
+      <ShowMore
+        className="border-t-2 border-ink"
+        moreLabel={pick(d.moreServices)(services.length - SERVICES_SHOWN)}
+        lessLabel={pick(d.showLess)}
+        initial={SERVICES_SHOWN}
+        items={services.map((service) => (
           <li key={service.id}>
             <Link
               href={`${href}/${service.id}`}
@@ -166,7 +171,7 @@ function SubSectionBlock({ sub, lang, pick, data }: { sub: Section; lang: Locale
             </Link>
           </li>
         ))}
-      </ol>
+      />
     );
   } else if (sub.id === "tabibs" && !tabibs.length) {
     body = <p className="max-w-[60ch] text-lg leading-snug text-ink-2">{pick(d.emptyTabibs)}</p>;
@@ -213,11 +218,11 @@ function SubSectionBlock({ sub, lang, pick, data }: { sub: Section; lang: Locale
           <li key={course.id}>
             <Link
               href={`${href}/${course.id}`}
-              className="group grid grid-cols-[1fr_auto] items-baseline gap-x-4 border-b-2 border-ink py-4 no-underline"
+              className="group grid items-baseline gap-x-6 gap-y-1 border-b-2 border-ink py-4 no-underline md:grid-cols-[1fr_auto]"
             >
               <span className="text-lg leading-tight font-bold group-hover:underline md:text-xl">{pick(course.title)}</span>
-              <span className="tabular font-bold md:text-lg">{pick(course.price)}</span>
-              <span className="tabular mt-1 text-sm text-ink-2">{pick(course.duration)}</span>
+              <span className="tabular font-bold md:text-right md:text-lg">{pick(priceRange(course))}</span>
+              <span className="tabular text-sm text-ink-2 md:col-start-1">{pick(hoursSpan)}</span>
             </Link>
           </li>
         ))}

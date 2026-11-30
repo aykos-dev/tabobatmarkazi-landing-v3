@@ -1,23 +1,20 @@
 import type { Locale, Localized } from "@/lib/i18n";
 
-/** Leading integer in a display string: "150 000 so'm" -> 150000, "8 hafta" -> 8. */
-export function leadingNumber(value: string): number {
-  const match = value.match(/\d[\d\s,]*/);
-  return match ? Number(match[0].replace(/[\s,]/g, "")) : NaN;
-}
-
 /** The entry with the lowest price, or undefined for an empty list. */
 export function cheapest<T>(items: T[], price: (item: T) => number): T | undefined {
   if (!items.length) return undefined;
   return items.reduce((min, item) => (price(item) < price(min) ? item : min));
 }
 
-/** 250000 -> "250 000 so'm" / "250 000 сум" / "250,000 UZS". */
+/** No-break space: a price or "144 soat" never splits across two lines. */
+export const NBSP = "\u00a0";
+
+/** 250000 -> "250 000 so'm" / "250 000 сум" / "250,000 UZS" (spaces are no-break). */
 export function formatPrice(amount: number, lang: Locale): string {
-  if (lang === "en") return `${new Intl.NumberFormat("en-US").format(amount)} UZS`;
-  // Plain spaces as thousands separators, as the centre writes prices.
-  const digits = String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return lang === "ru" ? `${digits} сум` : `${digits} so'm`;
+  if (lang === "en") return `${new Intl.NumberFormat("en-US").format(amount)}${NBSP}UZS`;
+  // Spaces as thousands separators, as the centre writes prices.
+  const digits = String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  return lang === "ru" ? `${digits}${NBSP}сум` : `${digits}${NBSP}so'm`;
 }
 
 /** A UZS amount as display text in every language. */

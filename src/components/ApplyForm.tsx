@@ -4,18 +4,34 @@ import { ArrowRight, ChevronDown, Phone } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { contact } from "@/data/contact";
+import { COURSE_HOURS, hoursText } from "@/data/courses";
 import { dictionary as d } from "@/i18n/dictionary";
 import { localize, type Locale } from "@/lib/i18n";
 import { telHref } from "@/lib/links";
 
 export const APPLY_EVENT = "tabobat:apply";
 
-type Field = "name" | "phone" | "course";
+type Field = "name" | "phone" | "course" | "direction" | "plan";
+
+export interface ApplyOption {
+  id: string;
+  label: string;
+  /** Display price per plan length, e.g. { 144: "5 500 000 so'm" }. */
+  prices: Record<number, string>;
+  /** Direction names; the form sends the chosen index. Empty when the course has none. */
+  directions: string[];
+}
+
+/** What an "Apply" button writes into the form. */
+export interface ApplyChoice {
+  course: string;
+  plan?: number;
+}
 type Status = "idle" | "sending" | "sent" | "failed";
 
 interface ApplyFormProps {
   lang: Locale;
-  courses: { id: string; label: string }[];
+  courses: ApplyOption[];
   /** Pre-selected course, e.g. on a course's own page. */
   defaultCourse?: string;
 }
@@ -27,21 +43,37 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
   const pick = <T,>(value: Record<Locale, T>) => localize(value, lang);
   const uid = useId();
   const [course, setCourse] = useState(defaultCourse);
+  const [plan, setPlan] = useState("");
+  // A course page pre-selects its course; a single direction needs no choice.
+  const [direction, setDirection] = useState(() =>
+    courses.find((option) => option.id === defaultCourse)?.directions.length === 1 ? "0" : "",
+  );
   const [errors, setErrors] = useState<Field[]>([]);
   const [status, setStatus] = useState<Status>("idle");
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
-  // "Yozilish" on a course row writes that course in and brings the visitor here.
+  /** A new course resets the direction, or picks it when there is only one. */
+  function chooseCourse(id: string) {
+    setCourse(id);
+    const options = courses.find((option) => option.id === id)?.directions ?? [];
+    setDirection(options.length === 1 ? "0" : "");
+    setErrors((current) => current.filter((field) => field !== "course" && field !== "direction"));
+  }
+
+  // "Yozilish" on a course or plan writes it in and brings the visitor here.
   useEffect(() => {
     function onApply(event: Event) {
-      setCourse((event as CustomEvent<string>).detail);
-      setErrors((current) => current.filter((field) => field !== "course"));
+      const choice = (event as CustomEvent<ApplyChoice>).detail;
+      chooseCourse(choice.course);
+      if (choice.plan) setPlan(String(choice.plan));
+      setErrors((current) => current.filter((field) => field !== "course" && (!choice.plan || field !== "plan")));
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       window.setTimeout(() => nameRef.current?.focus({ preventScroll: true }), 400);
     }
     window.addEventListener(APPLY_EVENT, onApply);
     return () => window.removeEventListener(APPLY_EVENT, onApply);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chooseCourse only reads `courses`, fixed per page
   }, []);
 
   function validate(data: FormData): Field[] {
@@ -51,6 +83,10 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
     if (name.length < 2) invalid.push("name");
     if (phone.length < 9 || phone.length > 15) invalid.push("phone");
     if (!data.get("course")) invalid.push("course");
+    if (courses.find((option) => option.id === data.get("course"))?.directions.length && !data.get("direction")) {
+      invalid.push("direction");
+    }
+    if (!data.get("plan")) invalid.push("plan");
     return invalid;
   }
 
@@ -82,6 +118,8 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
       setStatus("failed");
     }
   }
+
+  const selected = courses.find((option) => option.id === course);
 
   const fieldClass = (field: Field) =>
     `mt-1.5 block h-14 w-full border-2 bg-paper px-4 text-lg outline-none transition-colors duration-150 focus-visible:border-cobalt focus-visible:outline-0 ${
@@ -149,7 +187,7 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
               id={`${uid}-course`}
               name="course"
               value={course}
-              onChange={(event) => setCourse(event.target.value)}
+              onChange={(event) => chooseCourse(event.target.value)}
               aria-invalid={errors.includes("course")}
               aria-describedby={errors.includes("course") ? `${uid}-course-error` : undefined}
               className={`${fieldClass("course")} appearance-none pr-12 font-bold`}
@@ -167,6 +205,84 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
           </div>
           {errorText("course")}
         </div>
+
+        {!!selected?.directions.length && (
+          <div>
+            <label htmlFor={`${uid}-direction`} className="text-sm font-bold">
+              {pick(d.form.direction)}
+            </label>
+            <div className="relative">
+              <select
+                id={`${uid}-direction`}
+                name="direction"
+                value={direction}
+                onChange={(event) => {
+                  setDirection(event.target.value);
+                  setErrors((current) => current.filter((field) => field !== "direction"));
+                }}
+                aria-invalid={errors.includes("direction")}
+                aria-describedby={errors.includes("direction") ? `${uid}-direction-error` : undefined}
+                className={`${fieldClass("direction")} appearance-none pr-12 font-bold`}
+              >
+                <option value="" disabled>
+                  {pick(d.form.chooseDirection)}
+                </option>
+                {selected.directions.map((label, index) => (
+                  <option key={index} value={index}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-4 mt-[0.1875rem] size-5 -translate-y-1/2" strokeWidth={2.5} />
+            </div>
+            {errorText("direction")}
+          </div>
+        )}
+
+        <fieldset
+          role="radiogroup"
+          aria-required
+          aria-invalid={errors.includes("plan")}
+          aria-describedby={errors.includes("plan") ? `${uid}-plan-error` : undefined}
+        >
+          <legend className="text-sm font-bold">{pick(d.form.plan)}</legend>
+          <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
+            {COURSE_HOURS.map((hours) => {
+              const checked = plan === String(hours);
+              return (
+                <label
+                  key={hours}
+                  className={`flex min-h-14 cursor-pointer flex-col justify-center border-2 px-4 py-2 transition-colors duration-150 has-[:focus-visible]:border-cobalt ${
+                    checked
+                      ? "border-cobalt bg-cobalt text-on-cobalt"
+                      : errors.includes("plan")
+                        ? "border-pomegranate bg-paper"
+                        : "border-ink bg-paper hover:bg-stone"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={hours}
+                    checked={checked}
+                    onChange={() => {
+                      setPlan(String(hours));
+                      setErrors((current) => current.filter((field) => field !== "plan"));
+                    }}
+                    className="sr-only"
+                  />
+                  <span className="tabular text-lg font-bold">{pick(hoursText(hours))}</span>
+                  {selected?.prices[hours] && (
+                    <span className={`tabular text-sm ${checked ? "text-on-cobalt-2" : "text-ink-2"}`}>
+                      {selected.prices[hours]}
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+          {errorText("plan")}
+        </fieldset>
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
@@ -240,15 +356,29 @@ export function ApplyForm({ lang, courses, defaultCourse = "" }: ApplyFormProps)
   );
 }
 
-/** A course row's "Yozilish": writes the course into the form on this page. */
-export function ApplyLink({ courseId, className, children }: { courseId: string; className?: string; children: ReactNode }) {
+/** A course or plan "Yozilish": writes the course (and plan) into the form on this page. */
+export function ApplyLink({
+  courseId,
+  plan,
+  className,
+  children,
+  ...rest
+}: {
+  courseId: string;
+  plan?: number;
+  className?: string;
+  children: ReactNode;
+  "aria-label"?: string;
+}) {
   return (
     <a
       href="#ariza"
       className={className}
+      {...rest}
       onClick={(event) => {
         event.preventDefault();
-        window.dispatchEvent(new CustomEvent(APPLY_EVENT, { detail: courseId }));
+        const detail: ApplyChoice = { course: courseId, plan };
+        window.dispatchEvent(new CustomEvent(APPLY_EVENT, { detail }));
       }}
     >
       {children}

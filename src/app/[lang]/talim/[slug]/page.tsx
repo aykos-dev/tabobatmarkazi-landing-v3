@@ -5,9 +5,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ApplyForm } from "@/components/ApplyForm";
+import { applyOptions, CoursePlans } from "@/components/CoursePlans";
 import { SectionBand } from "@/components/SectionBand";
 import { SiteShell } from "@/components/SiteShell";
-import { getCourse, getCourses } from "@/data/courses";
+import { getCourse, getCourses, hoursSpan, priceRange } from "@/data/courses";
 import { getSection, sectionHref } from "@/data/sections";
 import { dictionary as d } from "@/i18n/dictionary";
 import { isLocale, locales, localize, type Locale, type Localized } from "@/lib/i18n";
@@ -51,10 +52,9 @@ export default async function CoursePage({
   const index = position(course.id);
   const others = courses.filter((other) => other.id !== course.id);
 
-  // The spec table: always duration and price, then whatever the centre has supplied.
+  // The spec table: whatever the centre has supplied.
   const spec = (
     [
-      [d.table.duration, course.duration],
       [d.courseSpec.start, course.start],
       [d.courseSpec.schedule, course.schedule],
       [d.courseSpec.certificate, course.certificate],
@@ -92,11 +92,23 @@ export default async function CoursePage({
           </figure>
 
           <aside className="md:col-span-5">
-            <dl className="border-t-2 border-ink">
-              <div className="flex items-baseline justify-between gap-4 border-b-2 border-ink py-4">
-                <dt className="text-sm text-ink-2">{pick(d.table.price)}</dt>
-                <dd className="tabular text-3xl font-bold tracking-[-0.02em] md:text-4xl">{pick(course.price)}</dd>
-              </div>
+            <h2 className="mb-2 text-sm text-ink-2">{pick(d.table.plans)}</h2>
+            <CoursePlans course={course} lang={lang} size="lg" />
+            <dl className="mt-6 border-t-2 border-ink">
+              {course.directions.length > 0 && (
+                <div className="border-b-2 border-ink py-4">
+                  <dt className="text-sm text-ink-2">{pick(d.courseDirections)}</dt>
+                  <dd className="mt-2">
+                    <ul className="flex flex-wrap gap-2">
+                      {course.directions.map((direction) => (
+                        <li key={direction.uz} className="border-2 border-ink px-3 py-1 font-bold">
+                          {pick(direction)}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
               {spec.map(([label, value]) => (
                 <div key={label.en} className="flex items-baseline justify-between gap-4 border-b-2 border-ink py-4">
                   <dt className="text-sm text-ink-2">{pick(label)}</dt>
@@ -150,7 +162,7 @@ export default async function CoursePage({
             <ApplyForm
               lang={lang}
               defaultCourse={course.id}
-              courses={courses.map((option) => ({ id: option.id, label: pick(option.title) }))}
+              courses={applyOptions(courses, lang)}
             />
           </div>
         </div>
@@ -174,7 +186,7 @@ export default async function CoursePage({
                       {pick(other.title)}
                     </span>
                     <span className="tabular mt-1 block text-sm font-medium text-ink-2">
-                      {pick(other.duration)} · {pick(other.price)}
+                      {pick(hoursSpan)} · {pick(priceRange(other))}
                     </span>
                   </span>
                   <ArrowRight

@@ -47,6 +47,9 @@ export function toService(s: ApiService): Service {
   };
 }
 
+/** Service lists show this many first; the rest open with "Yana N ta xizmat". The admin sets the order. */
+export const SERVICES_SHOWN = 5;
+
 export async function getServices(): Promise<Service[]> {
   return (await fetchList<ApiService>("services")).map(toService);
 }

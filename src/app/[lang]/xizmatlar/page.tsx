@@ -8,9 +8,10 @@ import { CallButton } from "@/components/CallButton";
 import { DirectionCrumb } from "@/components/DirectionCrumb";
 import { SectionBand } from "@/components/SectionBand";
 import { SiteShell } from "@/components/SiteShell";
+import { ShowMore } from "@/components/ShowMore";
 import { contact } from "@/data/contact";
 import { getSection, sectionHref } from "@/data/sections";
-import { getServices } from "@/data/services";
+import { getServices, SERVICES_SHOWN } from "@/data/services";
 import { dictionary as d } from "@/i18n/dictionary";
 import { isLocale, localize, type Locale } from "@/lib/i18n";
 import { telHref } from "@/lib/links";
@@ -63,8 +64,12 @@ export default async function ServicesPage({ params }: { params: Promise<{ lang:
           <figcaption className="mt-2 text-xs text-ink-3">{pick(d.conceptCaption)}</figcaption>
         </figure>
 
-        <ol className="border-t-2 border-ink">
-          {services.map((service, index) => {
+        <ShowMore
+          className="border-t-2 border-ink"
+          moreLabel={pick(d.moreServices)(services.length - SERVICES_SHOWN)}
+          lessLabel={pick(d.showLess)}
+          initial={SERVICES_SHOWN}
+          items={services.map((service, index) => {
             const href = `/${lang}/${section.slug}/${service.id}`;
             return (
               <li
@@ -110,7 +115,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ lang:
               </li>
             );
           })}
-        </ol>
+        />
 
         <div className="mt-12 grid gap-6 md:mt-20 md:grid-cols-12 md:gap-x-6">
           <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] md:col-span-5 md:text-5xl">

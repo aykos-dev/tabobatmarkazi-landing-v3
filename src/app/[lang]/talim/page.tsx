@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ApplyForm, ApplyLink } from "@/components/ApplyForm";
+import { ApplyForm } from "@/components/ApplyForm";
+import { applyOptions, CoursePlans } from "@/components/CoursePlans";
 import { DirectionCrumb } from "@/components/DirectionCrumb";
 import { SectionBand } from "@/components/SectionBand";
 import { SiteShell } from "@/components/SiteShell";
@@ -67,11 +68,7 @@ export default async function EducationPage({ params }: { params: Promise<{ lang
             <tr className="border-b-2 border-ink text-sm text-ink-2">
               <th scope="col" className="w-20 py-2 font-medium">№</th>
               <th scope="col" className="py-2 pr-6 font-medium">{pick(d.table.course)}</th>
-              <th scope="col" className="w-32 py-2 pr-6 font-medium">{pick(d.table.duration)}</th>
-              <th scope="col" className="w-52 py-2 pr-6 text-right font-medium">{pick(d.table.price)}</th>
-              <th scope="col" className="w-40 py-2">
-                <span className="sr-only">{pick(d.apply)}</span>
-              </th>
+              <th scope="col" className="w-[26rem] py-2 font-medium">{pick(d.table.plans)}</th>
             </tr>
           </thead>
           <tbody className="border-t-2 border-ink md:border-t-0">
@@ -80,7 +77,7 @@ export default async function EducationPage({ params }: { params: Promise<{ lang
                 key={course.id}
                 className="grid grid-cols-[2.75rem_1fr_auto] gap-x-3 border-b-2 border-ink py-5 md:table-row md:py-0"
               >
-                <td className="tabular row-span-4 pt-1 text-sm font-bold text-cobalt md:py-7 md:align-top md:text-base">
+                <td className="tabular row-span-2 pt-1 text-sm font-bold text-cobalt md:py-7 md:align-top md:text-base">
                   {section.number}.{index + 1}
                 </td>
                 <td className="col-span-2 md:py-7 md:pr-6 md:align-top">
@@ -95,25 +92,19 @@ export default async function EducationPage({ params }: { params: Promise<{ lang
                       strokeWidth={2.5}
                     />
                   </Link>
+                  {course.directions.length > 0 && (
+                    <p className="mt-2 font-bold text-cobalt md:text-lg">
+                      {course.directions.map((direction) => pick(direction)).join(" · ")}
+                    </p>
+                  )}
                   <p className="mt-2 max-w-[60ch] leading-snug text-ink-2 md:text-lg">{pick(course.description)}</p>
                   <p className="mt-2 text-sm leading-snug text-ink-2">
                     <span className="font-bold text-on-paper">{pick(d.table.requirements)}:</span>{" "}
                     {pick(course.requirements)}
                   </p>
                 </td>
-                <td className="tabular mt-3 font-medium md:mt-0 md:py-7 md:pr-6 md:align-top md:text-lg">
-                  {pick(course.duration)}
-                </td>
-                <td className="tabular mt-3 text-right text-lg font-bold whitespace-nowrap md:mt-0 md:py-7 md:pr-6 md:align-top md:text-2xl">
-                  {pick(course.price)}
-                </td>
                 <td className="col-span-2 col-start-2 mt-4 md:mt-0 md:py-7 md:align-top">
-                  <ApplyLink
-                    courseId={course.id}
-                    className="inline-flex h-12 w-full items-center justify-center border-2 border-cobalt px-5 font-bold text-cobalt no-underline transition-colors duration-200 hover:bg-cobalt hover:text-on-cobalt md:w-auto"
-                  >
-                    {pick(d.apply)}
-                  </ApplyLink>
+                  <CoursePlans course={course} lang={lang} />
                 </td>
               </tr>
             ))}
@@ -124,7 +115,7 @@ export default async function EducationPage({ params }: { params: Promise<{ lang
           <div className="md:col-span-8 md:col-start-3 lg:col-span-6 lg:col-start-4">
             <ApplyForm
               lang={lang}
-              courses={courses.map((course) => ({ id: course.id, label: pick(course.title) }))}
+              courses={applyOptions(courses, lang)}
             />
           </div>
         </div>
